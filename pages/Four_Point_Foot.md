@@ -10,9 +10,9 @@ myst:
 
 - 确认 D1 四轮足的 ROS 2 软件与嵌入式软件均为 2026 年 9 月 28 日之后的版本。
 - 保留设备原配的 `d1-ros2` 和 `ddt-hardware` 安装包，以便恢复四轮足模式。
-- 下载以下四点足模式安装包：
-  - {download}`d1-ros2（ARM64，约 52 MB） <../downloads/four-point-foot/d1-ros2_2.2.47-0local.20261020.183705+dirty_arm64.deb>`
-  - {download}`ddt-hardware（ARM64） <../downloads/four-point-foot/ddt-hardware_2.2.14+693c82d-dirty_arm64.deb>`
+- **点击下载**以下四点足模式安装包：
+  - {download}`d1-ros2（ARM64，约 52 MB） <../downloads/four-point-foot/d1-ros2_2.2.64-0local.20261123.185837+dirty_arm64.deb>`
+  - {download}`ddt-hardware（ARM64） <../downloads/four-point-foot/ddt-hardware_2.2.17+0020d1a_arm64.deb>`
 
 ```{warning}
 更换足端前，务必关闭前机和后机。

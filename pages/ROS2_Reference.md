@@ -7,6 +7,8 @@ Use ROS 2 topics, services, and parameters to access D1's control functions. Fir
 This page includes examples that move the robot. Before running them, verify the robot configuration, namespace, and delivered software version, and follow the operating conditions in the product safety instructions. Motion examples are not required for read-only verification.
 ```
 
+To read the robot's estimated pose and velocity, see [Using odometry](Odometry.md).
+
 ## ROS2 SDK
 
 `D1_sdk_ros2` packages high-level logic into ROS 2 nodes and exposes ROS 2 APIs. Users send commands through ROS 2 topics to control the robot.

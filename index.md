@@ -4,8 +4,20 @@
 :maxdepth: 1
 
 pages/Quick_Start
+```
+
+```{toctree}
+:caption: Development & control
+:maxdepth: 1
+
 pages/SDK_Development
 pages/sim2sim_sim2real
+pages/Four_Point_Foot
+```
+
+```{toctree}
+:maxdepth: 1
+
 pages/D1_remote_ctrl
 pages/how-to-pair
 pages/OTA_model

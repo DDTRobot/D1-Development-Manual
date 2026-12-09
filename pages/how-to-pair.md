@@ -6,9 +6,7 @@
 对于较旧的系统版本，使用 `sudo apt install crsf-app` 安装遥控器配对软件。
 ```
 
-1. 使用 `sudo dpkg -i crsf-app` 安装配对软件（如果系统已包含或已安装，请跳过此步骤）。
-
-   如果尚未安装 `crsf-app`，也可以通过以下指令安装：
+1. 安装配对软件（如果系统已包含或已安装，请跳过此步骤）：
 
    ```bash
    sudo apt update

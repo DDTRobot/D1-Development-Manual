@@ -25,8 +25,8 @@ myst:
 :hidden:
 
 ROS 2 接口参考 <pages/ROS2_Reference>
-里程计使用说明 <pages/Odometry>
 D1 ROS 2 网络与服务配置 <pages/D1_ROS2_Network_Config>
+里程计使用说明 <pages/Odometry>
 底层 SDK（CAN FD） <pages/SDK_Development>
 仿真与实机部署 <pages/sim2sim_sim2real>
 四点足使用方法 <pages/Four_Point_Foot>

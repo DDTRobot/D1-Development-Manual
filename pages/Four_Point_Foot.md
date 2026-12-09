@@ -24,8 +24,9 @@ myst:
 2. 启动前机，用 `scp` 将两个安装包上传到前机主机。通过 SSH 登录前机，在安装包所在目录执行：
 
    ```bash
-   sudo apt install ./d1-ros2_2.2.47-0local.20261020.183705+dirty_arm64.deb
-   sudo apt install ./ddt-hardware_2.2.14+693c82d-dirty_arm64.deb
+   # 文件名以「准备工作」中下载到的两个安装包为准
+   sudo apt install ./d1-ros2_xxxxx+dirty_arm64.deb
+   sudo apt install ./ddt-hardware_xxxxx_arm64.deb
    ```
 
    安装完成后关闭前机。

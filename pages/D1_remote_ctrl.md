@@ -93,13 +93,13 @@
 **四轮足：**
 
 ```bash
-vim /opt/y1_ros2/share/rl_controller/config/y1v0/controllers.yaml
+vim /opt/d1_ros2/share/rl_controller/config/d1/controllers.yaml
 ```
 
 **双轮足：**
 
 ```bash
-vim /opt/y1_ros2/share/rl_controller/config/y1v0h_evt1/controllers.yaml
+vim /opt/d1_ros2/share/rl_controller/config/d1h/controllers.yaml
 ```
 
 查找对应的 `update_rate` 字段，修改控制器中的整数值（控制频率，单位 Hz），目前默认为 500 Hz。修改 `controller_manager` 和 `*_rl_controller` 下的 `update_rate` 后重启即可。

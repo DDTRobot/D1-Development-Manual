@@ -2,7 +2,7 @@
 
 D1 实机的里程计话题为 `/odom`。里程计提供机器人估计的位姿和速度，可用于查看短程运动、记录轨迹或为导航提供局部运动参考。本章只读取数据，不发送运动指令。
 
-## 1. 查看 `/odom`
+## 查看里程计话题
 
 按[快速开始](Quick_Start.md)登录机器人并加载 ROS 2 环境。
 
@@ -18,7 +18,7 @@ ros2 topic hz /odom
 
 **频率：约 400 Hz。** 该数值由 `ros2 topic hz /odom` 在机器人本机测得，表示 `/odom` 整条话题的接收频率，不是单个发布端的发布频率。
 
-## 2. 解读位姿和速度
+## 解读位姿和速度
 
 | 字段 | 如何解读 |
 | --- | --- |
@@ -36,7 +36,7 @@ ros2 topic hz /odom
 ros2 topic echo /odom --field pose.pose.position
 ```
 
-## 3. 检查坐标系和 TF
+## 检查坐标系和 TF
 
 话题名 `/odom` 和坐标系 `odom` 是两回事。收到了里程计消息，不代表系统也发布了对应的 TF 变换。将下例中的 `odom` 和 `base_link` 分别替换为实际消息的 `header.frame_id` 和 `child_frame_id`：
 
@@ -48,7 +48,7 @@ ros2 run tf2_ros tf2_echo odom base_link
 
 `odom` 适合做短时间内连续的运动参考，但会随时间漂移；不能把它当成 `map` 下的全局位置。接入导航时，应分别确认里程计话题和 TF 是否满足导航配置；不要用固定的静态变换代替随机器人运动变化的 `odom → base_link`。
 
-## 4. 在 Python 节点中订阅
+## 在 Python 节点中订阅
 
 将示例保存为 `read_odom.py`，在已加载 ROS 2 环境的终端中运行。示例只订阅并打印位置与速度，不控制机器人。订阅使用传感器数据 QoS（`BEST_EFFORT`），可接收 `BEST_EFFORT` 或 `RELIABLE` 发布端的数据。
 

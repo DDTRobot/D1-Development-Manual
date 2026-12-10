@@ -25,8 +25,8 @@ Product & Specifications <pages/Specifications>
 :hidden:
 
 ROS 2 interface reference <pages/ROS2_Reference>
-Using odometry <pages/Odometry>
 D1 ROS 2 network and service configuration <pages/D1_ROS2_Network_Config>
+Using odometry <pages/Odometry>
 Low-level SDK (CAN FD) <pages/SDK_Development>
 Simulation & deployment <pages/sim2sim_sim2real>
 Four-Point-Foot Mode <pages/Four_Point_Foot>

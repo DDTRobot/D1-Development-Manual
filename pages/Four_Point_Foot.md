@@ -10,9 +10,9 @@ myst:
 
 - Verify that both the ROS 2 software and the embedded software on the D1 in its wheeled quadruped configuration were released after September 28, 2026.
 - Keep the original `d1-ros2` and `ddt-hardware` packages so you can restore wheeled quadruped mode.
-- Download the packages for four-point-foot mode:
-  - {download}`d1-ros2 (ARM64, approximately 52 MB) <../downloads/four-point-foot/d1-ros2_2.2.47-0local.20261020.183705+dirty_arm64.deb>`
-  - {download}`ddt-hardware (ARM64) <../downloads/four-point-foot/ddt-hardware_2.2.14+693c82d-dirty_arm64.deb>`
+- **Click to download** the packages for four-point-foot mode:
+  - {download}`d1-ros2 (ARM64, approximately 52 MB) <../downloads/four-point-foot/d1-ros2_2.2.64-0local.20261123.185837+dirty_arm64.deb>`
+  - {download}`ddt-hardware (ARM64) <../downloads/four-point-foot/ddt-hardware_2.2.17+0020d1a_arm64.deb>`
 
 ```{warning}
 Power off both the front and rear units before changing the feet.
@@ -24,8 +24,9 @@ Power off both the front and rear units before changing the feet.
 2. Power on the front unit. Use `scp` to copy both packages to the front unit's onboard computer. Connect to it over SSH and run these commands from the directory containing the packages:
 
    ```bash
-   sudo apt install ./d1-ros2_2.2.47-0local.20261020.183705+dirty_arm64.deb
-   sudo apt install ./ddt-hardware_2.2.14+693c82d-dirty_arm64.deb
+   # Use the actual filenames of the two packages downloaded in "Before You Begin"
+   sudo apt install ./d1-ros2_xxxxx+dirty_arm64.deb
+   sudo apt install ./ddt-hardware_xxxxx_arm64.deb
    ```
 
    Power off the front unit when installation is complete.

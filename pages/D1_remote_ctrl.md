@@ -91,13 +91,13 @@ To change the control frequency, open the configuration file for the appropriate
 **Quadruped:**
 
 ```bash
-vim /opt/y1_ros2/share/rl_controller/config/y1v0/controllers.yaml
+vim /opt/d1_ros2/share/rl_controller/config/d1/controllers.yaml
 ```
 
 **Biped-wheeled:**
 
 ```bash
-vim /opt/y1_ros2/share/rl_controller/config/y1v0h_evt1/controllers.yaml
+vim /opt/d1_ros2/share/rl_controller/config/d1h/controllers.yaml
 ```
 
 Set the integer `update_rate` values under `controller_manager` and `*_rl_controller` to the desired control frequency in Hz. The default is 500 Hz. Restart the robot for the changes to take effect.

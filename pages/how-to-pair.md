@@ -6,9 +6,7 @@
 For older system versions, install the pairing tool using `sudo apt install crsf-app`.
 ```
 
-1. Install the pairing tool with `sudo dpkg -i crsf-app` (skip this step if it is already included or installed).
-
-   If `crsf-app` is not installed, you can also install it with:
+1. Install the pairing tool (skip this step if it is already included or installed):
 
    ```bash
    sudo apt update

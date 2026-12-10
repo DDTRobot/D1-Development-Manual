@@ -2,7 +2,7 @@
 
 D1 publishes odometry on `/odom`. Odometry provides the robot's estimated pose and velocity. Use it to monitor short-range motion, record a trajectory, or provide a local motion reference for navigation. The examples on this page read data without sending motion commands.
 
-## 1. Inspect `/odom`
+## Inspect the odometry topic
 
 Follow the [Quick Start](Quick_Start.md) to log in to the robot and load the ROS 2 environment.
 
@@ -18,7 +18,7 @@ Use `info --verbose` to check the message type, publishing nodes, and QoS settin
 
 **Measured receive rate: approximately 400 Hz.** This was measured on the robot with `ros2 topic hz /odom`. It is the receive rate for the entire `/odom` topic, not the publish rate of any individual publisher.
 
-## 2. Interpret pose and velocity
+## Interpret pose and velocity
 
 | Field | Meaning |
 | --- | --- |
@@ -36,7 +36,7 @@ To display only the position:
 ros2 topic echo /odom --field pose.pose.position
 ```
 
-## 3. Check coordinate frames and TF
+## Check coordinate frames and TF
 
 The `/odom` topic and the `odom` frame are separate. Receiving odometry messages does not mean that the corresponding TF transform is available. Replace `odom` and `base_link` below with the frames from the message's `header.frame_id` and `child_frame_id`, respectively. If a frame ID starts with `/`, omit that leading slash in the TF query.
 
@@ -48,7 +48,7 @@ To view the local trajectory in RViz2, set **Fixed Frame** to the message's `hea
 
 The `odom` frame provides a continuous local motion reference over short periods, but it drifts over time. Do not treat a pose in `odom` as a global pose in `map`. When connecting odometry to a navigation stack, check that both the topic and the TF transforms match the navigation configuration. Do not substitute a static transform for the `odom → base_link` transform, which changes as the robot moves.
 
-## 4. Subscribe from a Python node
+## Subscribe from a Python node
 
 Save this example as `read_odom.py` and run it in a terminal where the ROS 2 environment is loaded. The example subscribes to odometry and prints position and velocity without controlling the robot. It uses the sensor data QoS profile (`BEST_EFFORT`), so it can receive data from both `BEST_EFFORT` and `RELIABLE` publishers.
 

@@ -19,7 +19,7 @@ ssh robot@192.168.42.1
 The password is `ddt`. For details, see the product manual. The network adapter connecting your computer to D1 receives an address in the `192.168.42.xxx` subnet automatically; no manual IP configuration is required.
 
 ```{warning}
-1. If Windows does not recognize the USB network adapter after connecting the USB Type-C cable, install the missing driver. See the [USB network driver instructions](https://milkv.io/zh/docs/duo/getting-started/setup#).
+1. If Windows does not recognize the USB network adapter after connecting the USB Type-C cable, install the missing driver. See the [USB network driver instructions](https://milkv.io/zh/docs/duo/getting-started/setup).
 2. Do not use the flashing cable for debugging. Doing so may accidentally put the system into flashing mode and prevent normal startup.
 ```
 
@@ -62,7 +62,7 @@ Install the configuration and remove the old Wi-Fi configuration file to avoid c
 
 ```bash
 cd TowerNetworkManager/
-chmod 777 install.sh
+chmod +x install.sh
 sudo ./install.sh
 sudo rm -rf /etc/wpa_supplicant/wpa_supplicant-nl80211-wlan0.conf
 ```

@@ -11,42 +11,57 @@ Before updating, switch off the 48 V supply and leave only the 12 V supply on. O
 
 ![Remote switch controls: turn off only the 48 V supply before updating](../_static/off_48v.png)
 
-```bash 
-sudo systemctl stop d1_bringup.service
-sudo apt update # If installation of the .deb package fails, execute this command and try installing again.
+```bash
+# Stop all running ROS 2 services first
+sudo systemctl stop d1_command.service d1_bringup.service d1_system.service
 
-sudo apt install d1-ros2 
-# Uninstall
-sudo dpkg --purge d1-ros2 
-sudo rm -rf /opt/d1_ros2
+sudo apt update # If installing the .deb package fails, run this first and retry
 
-# Version check
+# Install online or from a local .deb package (current d1-ros2 bundles ddt_hardware; no separate ddt-hardware package needed)
+sudo apt install d1-ros2
+# Example for installing a local .deb package:
+# sudo apt install ./d1-ros2_*.deb
+```
 
+Check the installed version:
+
+```bash
 dpkg -l d1-ros2
 ```
-After installation, `d1_bringup.service` is added under `/lib/systemd/system`.
+
+To completely uninstall and remove the installation directory (**destructive operation — run separately only when needed**):
+
+```bash
+sudo dpkg --purge d1-ros2
+sudo rm -rf /opt/d1_ros2
+```
+
+After installation, service unit files are placed under `/lib/systemd/system/`. The three primary services enabled at boot are `d1_system.service`, `d1_bringup.service`, and `d1_command.service` (the package also installs `d1_logger.service` and `d1h_with_arm.service`, both disabled by default for on-demand use).
+
 ```{warning}
-If users are developing new controllers or new features, please stop the above services and do not perform biped-wheeled/quadruped mode switching.
+When developing custom controllers or new features, stop all three running services (`d1_command.service`, `d1_bringup.service`, `d1_system.service`) first and do not perform biped-wheeled/quadruped mode switching.
 ```
 
 ## 2. MCU Module OTA
 
 Since MCU module OTA requires the OTA upgrade tool, please download it first.
 
-```bash 
+```bash
 sudo apt update
 sudo apt-get install motor-upgrade
 
 # Note: Please check whether python3-pip is installed. Install if necessary.
-# Command to upgrade MCU firmware and motor firmware
-sudo systemctl stop d1_bringup.service
+
+# Stop ROS 2 services using the CAN bus before upgrading MCU and motor firmware
+sudo systemctl stop d1_command.service d1_bringup.service d1_system.service
 otafifth_demo -f $BIN_PATH
 
 # After upgrading, you may check the MCU version
 can-app -Version
 ```
+
 ```{note}
-Please note: To ensure successful upgrading, confirm that the robot is functioning normally (all 8 motors communicate properly), and adjust the robot to the prone posture.
+Please note: To ensure successful upgrading, confirm that the robot is functioning normally (all 8 motors in biped mode / all 16 motors in quadruped mode communicate properly), and place the robot in the prone posture.
 ```
 
 
@@ -67,26 +82,26 @@ Hardware: The flashing cable packaged with D1 (insert it into the DBG port; plug
 This process requires downloading the flashing package to the computer (Linux system only). Create a new folder and extract the flashing package into this new folder.
 
 ```bash
-# in ubuntu22.04 host computer
-sudo apt install abootimg binfmt-support binutils cpio cpp device-tree-compiler dosfstools
-        lbzip2 libxml2-utils nfs-kernel-server openssl python3-yaml qemu-user-static
+# on the Ubuntu 22.04 host computer
+sudo apt install abootimg binfmt-support binutils cpio cpp device-tree-compiler dosfstools \
+        lbzip2 libxml2-utils nfs-kernel-server openssl python3-yaml qemu-user-static \
         sshpass udev uuid-runtime whois rsync zstd lz4
 # Copy everything — these are dependencies required by NVIDIA for flashing.
 # Install all dependencies on the computer used for flashing, NOT on the robot.
 ```
-1. Download apollo-ubuntu-${date}.tar （Download the system package of the corresponding date; contact our FAE team for the latest system package.)
-2. mkdir apollo-ubuntu（You may create this folder anywhere on the computer.）
-3. tar -xf apollo-ubuntu-${date}.tar -C apollo-ubuntu （Extract the package into the newly created folder）
+1. Download `apollo-ubuntu-${date}.tar` (download the system package of the corresponding date; contact our FAE team for the latest system package).
+2. `mkdir apollo-ubuntu` (you may create this folder anywhere on the computer).
+3. `tar -xf apollo-ubuntu-${date}.tar -C apollo-ubuntu` (extract the package into the newly created folder).
 
 **2. Start Flashing**
 
 Enter the folder you just created:
 
-1. cd  apollo-ubuntu
-2. sudo ./flash_robot.sh
+1. `cd apollo-ubuntu`
+2. `sudo ./flash_robot.sh`
 Note: Some Ubuntu systems may lack **sshpass** and **nfs-kernel-server**. Install whichever is missing.
-![f1](.././_static/flash1.JPEG)
-![f2](.././_static/flash2.JPEG)
+![Flashing step 1](../_static/flash1.JPEG)
+![Flashing step 2](../_static/flash2.JPEG)
 
 **3. Completion Indication**
 When flashing is complete, you will see the following information:
@@ -98,11 +113,11 @@ When flashing is complete, you will see the following information:
 4. Log is saved to Linux_for_Tegra/initrdlog/flash_3-1_0_20240821-140503.log
 ```
 Running `lsusb` will also show information similar to the following:
-![f3](.././_static/flash3.JPEG)
+![Flashing completion lsusb check](../_static/flash3.JPEG)
 
 
 
-## Remote Controller Firmware Upgrade
+## 4. Remote Controller Firmware Upgrade
 
 **Required tools**: Windows system (Windows 11 or later), USB-C cable
  **Procedure**
@@ -130,26 +145,27 @@ Completing the above steps finishes the first stage of the firmware upgrade.
  Next, update the receiver:
 
 (1) After powering on the controller, push the right button leftwards, then navigate:
- Tools → ExpressLRS → wifi connectiving → Enable wifi![cup8](../_static/cup8.PNG)
-![cup8](../_static/cup9.PNG)
-![cup8](../_static/cup10.png)
-![cup8](../_static/cup11.png)
+ `Tools → ExpressLRS → WiFi Connectivity → Enable WiFi`
+![Enter Tools menu](../_static/cup8.PNG)
+![Select ExpressLRS](../_static/cup9.PNG)
+![Open WiFi Connectivity](../_static/cup10.png)
+![Enable WiFi](../_static/cup11.png)
 (2) Connect your PC to the Wi-Fi network:
  Wi-Fi name: **ExpressLRS TX**
  Password: **expresslrs**
 
 After connecting to Wi-Fi, the update page should open in your browser. If it does not, enter `10.0.0.1` manually and make sure the Wi-Fi connection is active. Select the file to update.
 
-![cup8](../_static/cup12.png)
+![Select receiver firmware file](../_static/cup12.png)
 (3) Click **UPDATE**. If the update fails as shown, update the module in the first folder first:
-![cup8](../_static/cup13.png)
+![Click UPDATE to flash firmware](../_static/cup13.png)
 (4) Updating successfully will display the following interface:
-![cup8](../_static/cup14.png)
+![Receiver firmware update complete](../_static/cup14.png)
 (5) After completing the above, restart the controller and configure the telemetry ratio:
- Tools → ExpressLRS → Telem Ratio → Set to **1:128**
+ `Tools → ExpressLRS → Telem Ratio` → Set to **1:128**
  Press to select (flashing indicates selected):
-![cup8](../_static/cup15.png)
+![Select Telem Ratio](../_static/cup15.png)
 (6) Scroll down to **1:8**, press the middle button to confirm. Configuration complete:
-![cup8](../_static/cup16.png)
+![Set Telem Ratio to 1:8](../_static/cup16.png)
 
 At this point, the controller firmware has been fully upgraded.

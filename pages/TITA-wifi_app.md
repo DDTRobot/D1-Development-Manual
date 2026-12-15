@@ -52,8 +52,8 @@ sudo wifi-app -on
 
 ```bash
 cd config_of_documents
-cp wifi-app.service /etc/systemd/system/
-systemctl daemon-reload
-systemctl enable wifi-app.service
-systemctl restart wifi-app.service
+sudo cp wifi-app.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable wifi-app.service
+sudo systemctl restart wifi-app.service
 ```

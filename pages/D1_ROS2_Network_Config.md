@@ -5,7 +5,7 @@ This page explains how to start D1's ROS 2 services automatically at boot, confi
 ## Configuration Goals
 
 - Start the robot's ROS 2 services automatically at boot.
-- Configure the robot to use ROS Domain ID `69` (an example value) and Cyclone DDS.
+- Configure ROS Domain ID (factory default `42`; `69` is used below as a custom example) and Cyclone DDS centrally via `/opt/d1_ros2/env.sh`.
 - Discover the robot's ROS 2 nodes from a development computer over a wired network.
 - Prevent the ROS 2 daemon from using the wrong RMW implementation.
 - Prevent node startup failures when `eth0` is not yet ready at boot.
@@ -14,8 +14,8 @@ This page explains how to start D1's ROS 2 services automatically at boot, confi
 
 | Device | Network Interface | IPv4 Address | ROS Domain ID | RMW Implementation |
 | ------ | ----------------- | ------------ | ------------- | ------------------ |
-| D1 robot | `eth0` | `192.168.19.90/24` | `69` | `rmw_cyclonedds_cpp` |
-| Development computer | `eno1` | `192.168.19.93/24` | `69` | `rmw_fastrtps_cpp` |
+| D1 robot | `eth0` | `192.168.19.90/24` | `69` (example; default `42`) | `rmw_cyclonedds_cpp` |
+| Development computer | `eno1` | `192.168.19.93/24` | `69` (must match robot) | `rmw_cyclonedds_cpp` (recommended) |
 
 Before configuring the system, confirm that the development computer can reach the robot:
 
@@ -25,40 +25,51 @@ ping -c 3 192.168.19.90
 
 ## Robot ROS 2 Environment
 
-The robot's login shell loads the ROS 2 environment through `/opt/d1_ros2/env.sh`. Add the following to the end of `/home/robot/.bashrc`:
+The robot's login shell and systemd services both load the ROS 2 environment through `/opt/d1_ros2/env.sh`. Add the following to the end of `/home/robot/.bashrc`:
 
 ```bash
 # D1 ROS 2 environment
 source /opt/d1_ros2/env.sh
 ```
 
-Do not configure `/opt/ros/humble/setup.bash` and `ROS_DOMAIN_ID` separately, as this can cause the login shell and systemd services to use different RMW configurations.
+Do not configure `/opt/ros/humble/setup.bash` and `ROS_DOMAIN_ID` separately, as this can cause the login shell and systemd services to use different RMW or Domain settings.
 
-The key settings in `/opt/d1_ros2/ros2.env` are:
+By default, `/opt/d1_ros2/env.sh` binds to the `lo` loopback interface (local-only communication) and sets `ROS_DOMAIN_ID=42`. For cross-host discovery, edit `/opt/d1_ros2/env.sh` to set `CYCLONEDDS_INTERFACE` to the active network interface (such as `eth0`), and adjust `ROS_DOMAIN_ID` as needed:
 
 ```bash
-ROS_DOMAIN_ID=69
-ROS_LOCALHOST_ONLY=0
-ROS_LOG_LEVEL=DEBUG
-RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
-CYCLONEDDS_URI=file:///opt/d1_ros2/cyclonedds.xml
+export ROS_DOMAIN_ID=69
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export CYCLONEDDS_URI="file:///opt/d1_ros2/cyclonedds.xml"
+
+# Defaults to lo (local-only); set to the actual interface (e.g. eth0) for cross-host discovery
+export CYCLONEDDS_INTERFACE="${CYCLONEDDS_INTERFACE:-eth0}"
+```
+
+Whenever `CYCLONEDDS_INTERFACE` is not `lo`, `env.sh` automatically derives the following settings to avoid IP fragmentation beyond the Ethernet MTU:
+
+- `CYCLONEDDS_MULTICAST=true` (`false` when set to `lo`)
+- `CYCLONEDDS_MAX_MESSAGE_SIZE=1400` (`65500` when set to `lo`)
+
+```{note}
+- On older system images that have a separate `/opt/d1_ros2/ros2.env`, set `ROS_DOMAIN_ID` and `ROS_LOCALHOST_ONLY=0` in `ros2.env` and specify the interface directly in `cyclonedds.xml`. Current `d1-ros2` releases consolidate all configuration into `/opt/d1_ros2/env.sh`.
+- Upgrading the `d1-ros2` package resets `/opt/d1_ros2/env.sh` to its default values. Re-check or restore custom interface and `ROS_DOMAIN_ID` settings after an OTA upgrade.
 ```
 
 ## Cyclone DDS Network Configuration
 
-Edit `/opt/d1_ros2/cyclonedds.xml` on the robot:
+`/opt/d1_ros2/cyclonedds.xml` on the robot uses environment variable placeholders populated by `env.sh` for the interface name, multicast setting, and maximum message size, so **it normally does not need manual editing**:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8" ?>
-<CycloneDDS xmlns="https://cdds.io/config"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-            xsi:schemaLocation="https://cdds.io/config https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/master/etc/cyclonedds.xsd">
+<CycloneDDS xmlns="https://cdds.io/config">
   <Domain>
     <General>
       <Interfaces>
-        <NetworkInterface name="eth0" priority="default" multicast="true" />
+        <NetworkInterface name="${CYCLONEDDS_INTERFACE}" priority="default" multicast="${CYCLONEDDS_MULTICAST}" />
       </Interfaces>
-      <AllowMulticast>true</AllowMulticast>
+      <AllowMulticast>default</AllowMulticast>
+      <MaxMessageSize>${CYCLONEDDS_MAX_MESSAGE_SIZE} B</MaxMessageSize>
+      <FragmentSize>1280 B</FragmentSize>
     </General>
     <Discovery>
       <ParticipantIndex>auto</ParticipantIndex>
@@ -68,17 +79,17 @@ Edit `/opt/d1_ros2/cyclonedds.xml` on the robot:
 </CycloneDDS>
 ```
 
-If the interface is set to `lo`, ROS 2 nodes can only be discovered locally on the robot. An external development computer cannot discover the robot's topics.
+If `CYCLONEDDS_INTERFACE` remains at its default `lo`, ROS 2 nodes can only be discovered locally on the robot, and an external development computer cannot discover the robot's topics.
 
 ## systemd Startup Services
 
-The robot uses the following three services:
+The robot enables the following three primary services at boot (the package also installs `d1_logger.service` for on-demand bag/log recording and `d1h_with_arm.service` for robotic-arm inertia computation, both disabled by default):
 
 | Service | Components Started |
 | ------- | ------------------ |
-| `d1_system.service` | System status and basic device nodes |
-| `d1_bringup.service` | Main controller and robot state publisher nodes |
-| `d1_command.service` | Command gateway and remote controller nodes |
+| `d1_system.service` | `crsf_joy`, `system_status_broadcaster` (RC input, hardware feedback, and system diagnostics) |
+| `d1_bringup.service` | `controller_manager`, RL / odometry controller plugins, `robot_state_publisher` |
+| `d1_command.service` | `teleop_command`, `command_gateway`, `controller_switcher` (RC processing, SDK arbitration, and configuration switching) |
 
 The services start in this order:
 
@@ -131,14 +142,22 @@ sudo systemctl start d1_command.service
 
 ## Development Computer Configuration
 
-Add the following to the end of `/home/example/.bashrc` on the development computer:
+It is recommended to install and use `rmw_cyclonedds_cpp` on the development computer as well to avoid cross-RMW discovery and QoS compatibility issues:
+
+```bash
+sudo apt install ros-humble-rmw-cyclonedds-cpp
+```
+
+Add the following to the end of `~/.bashrc` on the development computer (`ROS_DOMAIN_ID` must match the robot):
 
 ```bash
 source /opt/ros/humble/setup.bash
 export ROS_DOMAIN_ID=69
 export ROS_LOCALHOST_ONLY=0
-export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 ```
+
+If the development computer has multiple network interfaces (for example, both Wi-Fi and wired `eno1`), create a local `cyclonedds.xml` similar to the robot's configuration and set `CYCLONEDDS_URI` to bind to the interface connected to the robot.
 
 Apply and verify the configuration:
 
@@ -154,7 +173,7 @@ Expected output:
 ```text
 69
 0
-rmw_fastrtps_cpp
+rmw_cyclonedds_cpp
 ```
 
 ## Refresh the ROS 2 Daemon
@@ -201,14 +220,20 @@ journalctl -b -u d1_system.service \
   -u d1_command.service --no-pager
 ```
 
-Check the network interface and controllers:
+Check the network interface, controller plugins, and lifecycle nodes:
 
 ```bash
 ip -4 -br address show dev eth0
 source /opt/d1_ros2/env.sh
-ros2 control list_controllers -c /d15039751/controller_manager
-ros2 control list_controllers -c /d15039751/command_manager
+ros2 control list_controllers -c /$ROBOT_NS/controller_manager
+ros2 lifecycle get /$ROBOT_NS/system_status_broadcaster
+ros2 lifecycle get /$ROBOT_NS/crsf_joy
+ros2 lifecycle get /$ROBOT_NS/teleop_command
+ros2 lifecycle get /$ROBOT_NS/command_gateway
+ros2 lifecycle get /$ROBOT_NS/controller_switcher
 ```
+
+During normal operation, all five lifecycle nodes should report `active [3]`, and the active configuration's `*_rl_controller` and `*_wheeled_legged_odometry` plugins in `controller_manager` should be `active`.
 
 ## Troubleshooting
 

@@ -1,10 +1,10 @@
 # Using odometry
 
-D1 publishes odometry on `/odom`. Odometry provides the robot's estimated pose and velocity. Use it to monitor short-range motion, record a trajectory, or provide a local motion reference for navigation. The examples on this page read data without sending motion commands.
+D1's wheeled-legged odometry is published by the `wheeled_legged_odometry` controller plugin on `/odom` (a global topic without the `$ROBOT_NS` prefix; contact-point poses are also published on `/wheeled_odometry/contact_points`). Odometry provides the robot's estimated pose and velocity. Use it to monitor short-range motion, record a trajectory, or provide a local motion reference for navigation. The examples on this page read data without sending motion commands.
 
 ## Inspect the odometry topic
 
-Follow the [Quick Start](Quick_Start.md) to log in to the robot and load the ROS 2 environment.
+Follow the [Quick Start](Quick_Start.md) to log in to the robot and run `source /opt/d1_ros2/env.sh` to load the ROS 2 environment.
 
 ```bash
 ros2 topic info /odom --verbose
@@ -12,23 +12,23 @@ ros2 topic echo /odom --once
 ros2 topic hz /odom
 ```
 
-Use `info --verbose` to check the message type, publishing nodes, and QoS settings. This guide uses the standard `nav_msgs/msg/Odometry` message. Check your robot's output for the actual frame names and receive rate.
+Use `info --verbose` to check the message type, publishing nodes, and QoS settings. This guide uses the standard `nav_msgs/msg/Odometry` message; the publisher uses `RELIABLE / VOLATILE` QoS by default. Check your robot's output for the actual frame names and receive rate.
 
 `echo --once` exits after receiving one message. `hz` displays the rate at which its subscriber receives messages. Press **Ctrl+C** to stop it.
 
-**Measured receive rate: approximately 400 Hz.** This was measured on the robot with `ros2 topic hz /odom`. It is the receive rate for the entire `/odom` topic, not the publish rate of any individual publisher.
+**Publish rate: approximately 400 Hz** (synchronized with the current 400 Hz `controller_manager` update rate).
 
 ## Interpret pose and velocity
 
 | Field | Meaning |
 | --- | --- |
 | `header.stamp` | Message timestamp, used to align odometry with other sensor data. |
-| `header.frame_id` | Reference frame for the pose, commonly `odom`. |
-| `child_frame_id` | Frame in which velocity is expressed, commonly `base_link`. |
+| `header.frame_id` | Reference frame for the pose, fixed to `odom`. |
+| `child_frame_id` | Base frame in which velocity is expressed, prefixed with the robot namespace by default (e.g. `/$ROBOT_NS/base_link`, or `/base_link` without a namespace). |
 | `pose.pose.position` | Robot position in the reference frame, in meters. |
 | `pose.pose.orientation` | Robot orientation in the reference frame, represented as a quaternion `(x, y, z, w)`. The `z` component is not the yaw angle. |
-| `twist.twist.linear` / `twist.twist.angular` | Linear velocity (m/s) and angular velocity (rad/s), expressed in `child_frame_id`. |
-| `pose.covariance` / `twist.covariance` | Covariance of the pose and velocity estimates. Before using these estimates for sensor fusion, check how the publisher populates these fields. |
+| `twist.twist.linear` / `twist.twist.angular` | Linear velocity (m/s) and angular velocity (rad/s), expressed in `child_frame_id` (body frame). |
+| `pose.covariance` / `twist.covariance` | Not populated in the current implementation (all zeros). When fusing odometry with other sensors, do not treat all-zero covariance as high-confidence observations. |
 
 To display only the position:
 
@@ -38,10 +38,11 @@ ros2 topic echo /odom --field pose.pose.position
 
 ## Check coordinate frames and TF
 
-The `/odom` topic and the `odom` frame are separate. Receiving odometry messages does not mean that the corresponding TF transform is available. Replace `odom` and `base_link` below with the frames from the message's `header.frame_id` and `child_frame_id`, respectively. If a frame ID starts with `/`, omit that leading slash in the TF query.
+`wheeled_legged_odometry` broadcasts the `odom → child_frame_id` TF transform alongside `/odom`. On hardware, the frame usually carries the `$ROBOT_NS` namespace prefix—verify the actual `child_frame_id` before querying TF (note that `child_frame_id` in `/odom` has a leading `/`, but ROS 2 Humble `tf2` queries **must omit the leading `/`**, i.e. `$ROBOT_NS/base_link`, or `base_link` without a namespace):
 
 ```bash
-ros2 run tf2_ros tf2_echo odom base_link
+ros2 topic echo /odom --field child_frame_id --once
+ros2 run tf2_ros tf2_echo odom $ROBOT_NS/base_link
 ```
 
 To view the local trajectory in RViz2, set **Fixed Frame** to the message's `header.frame_id`, add an **Odometry** display, and set its **Topic** to `/odom`.

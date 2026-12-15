@@ -2,7 +2,11 @@
 
 D1’s robot control system is built on ROS 2 Humble and supports reinforcement learning control, hardware control, and multiple simulation environments, providing a complete sim2sim and sim2real workflow.
 This chapter introduces system features, runtime environment, build methods, and simulation/hardware execution.
-This chapter is based on [this repository](https://github.com/DDTRobot/ddt_ros2_control).
+This chapter is based on the public repository [DDTRobot/ddt_ros2_control](https://github.com/DDTRobot/ddt_ros2_control).
+
+```{note}
+The dependency versions and directory paths on this page correspond to the public `DDTRobot/ddt_ros2_control` repository (`onnxruntime-linux-x64-1.10.0` below is for x86_64 simulation hosts only; when compiling on D1's onboard ARM64 computer, use an `aarch64` build, or refer to the preinstalled `d1-ros2` runtime environment and [Policy & parameter tuning](Control_Tuning.md)).
+```
 
 ## Overview
 The D1 control framework mainly includes the following modules:
@@ -81,10 +85,10 @@ ros2 launch rl_controller sim_gazebo.launch.py robot:=d1h
 
 To simulate the D1:
 
-- Copy D1H mesh into the D1 model
-- Enable mesh building in `d1_description`
+- Copy `meshes` from `d1h_description` into `d1_description`
+- Uncomment the `meshes` install entry in `d1_description/CMakeLists.txt` and rebuild the model description packages
 
-Rebuild the model description packages, then run:
+Run the simulation:
 ```bash
 ros2 launch rl_controller sim_mujoco.launch.py robot:=d1
 ```
@@ -98,7 +102,7 @@ colcon build --symlink-install --packages-up-to rl_controller hardware_bridge
 ```
 ### Stop default system services
 ```bash
-sudo systemctl stop d1_bringup.service
+sudo systemctl stop d1_command.service d1_bringup.service d1_system.service
 ```
 ### Start hardware controller
 ```bash
@@ -117,7 +121,7 @@ ros2 launch teleop_command teleop_command.launch.py
 ## Controller Configuration
 
 Controller configuration file:
-```bash
+```text
 controller/rl_controller/config/<robot>/controllers.yaml
 ```
 Example ONNX models:
@@ -127,13 +131,13 @@ Example ONNX models:
 
 When updating control strategies, remember to update:
 
-- controllers.yaml
+- `controllers.yaml`
 - model path
 
 ## Finite State Machine Structure
 
 The RL controller's FSM implementation is located in:
-```bash
+```text
 rl_controller/fsm/
 ```
 This folder contains state definitions, transition logic, and action generation.

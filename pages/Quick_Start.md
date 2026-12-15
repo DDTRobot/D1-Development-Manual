@@ -48,14 +48,15 @@ Need Wi-Fi or Ethernet? See [Environment & network](Environment.md). This page u
 Run this in the **robot's terminal**:
 
 ```bash
-source /opt/ros/humble/setup.bash
-source /opt/d1_ros2/setup.bash
-source /opt/d1_ros2/namespace.sh
-export ROS_LOCALHOST_ONLY=1
-export ROS_DOMAIN_ID=42
+source /opt/d1_ros2/env.sh
 ```
 
-These settings retain the original manual's local-only communication configuration. **They are not suitable for discovering ROS 2 nodes directly across the network from your development computer.**
+`/opt/d1_ros2/env.sh` loads ROS 2 Humble, the `/opt/d1_ros2` workspace, and `/opt/d1_ros2/namespace.sh`, and sets `ROS_DOMAIN_ID=42` and `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp` (bound to the `lo` loopback interface by default, **for local communication on the robot only**).
+
+```{tip}
+- To discover the robot's ROS 2 nodes across the network from a development computer, see [D1 ROS 2 Startup Services and Cross-Host Discovery](D1_ROS2_Network_Config.md).
+- On older system images without `env.sh`, manually run `source /opt/ros/humble/setup.bash`, `source /opt/d1_ros2/setup.bash`, and `source /opt/d1_ros2/namespace.sh`, then set `ROS_DOMAIN_ID=42` and `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`.
+```
 
 Check the robot's namespace:
 
@@ -78,7 +79,7 @@ ros2 topic list
 Find `/<your_namespace>/joint_states` in the list, then read the joint feedback:
 
 ```bash
-ros2 topic echo /$ROBOT_NS/joint_states
+ros2 topic echo /$ROBOT_NS/joint_states --qos-reliability best_effort
 ```
 
 A continuous stream of joint-state messages confirms that this status-reading path is working. Press **Ctrl+C** to stop reading; this does not send motion commands.
@@ -106,9 +107,9 @@ You have completed connection, environment setup, and read-only status checks. N
 | Symptom | Check first |
 | --- | --- |
 | SSH cannot connect | Type-C port, network-adapter driver, and USB network connection |
-| `ros2` command not found | Whether you are in the robot's SSH session and have loaded the ROS 2 environment |
-| Empty namespace | Whether the delivered system provides `namespace.sh` and whether it was sourced correctly |
-| No topics or messages | Environment variables, device service status, and the delivered system image version |
+| `ros2` command not found | Whether you are in the robot's SSH session and have run `source /opt/d1_ros2/env.sh` |
+| Empty namespace | Whether `/opt/d1_ros2/env.sh` and `/opt/d1_ros2/namespace.sh` exist and were sourced |
+| No topics or messages | Check `ROS_DOMAIN_ID` and `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`, run `ros2 daemon stop && ros2 daemon start`, and check the `d1_system` / `d1_bringup` / `d1_command` service status |
 
 For more connection settings, see [Environment & network](Environment.md). For hardware issues, see the [FAQ](FAQ.md).
 
@@ -116,7 +117,8 @@ For more connection settings, see [Environment & network](Environment.md). For h
 
 ## Next steps
 
-- [ROS 2 interface reference](ROS2_Reference.md): Controller queries, state switching, and velocity and joint control examples.
+- [ROS 2 interface reference](ROS2_Reference.md): Controller queries, state switching, and SDK control examples.
+- [D1 ROS 2 Startup Services and Cross-Host Discovery](D1_ROS2_Network_Config.md): Cross-host DDS discovery and systemd service diagnostics.
 - [Simulation & deployment](sim2sim_sim2real.md): Understand the simulation workflow before developing on hardware.
-- [Policy & parameter tuning](Control_Tuning.md): Policy replacement, LQR parameters, and controller configuration.
-- [Low-level SDK (C++ / CAN FD)](SDK_Development.md): An alternative development path; refer to the SDK version delivered with your robot.
+- [Policy & parameter tuning](Control_Tuning.md): Policy replacement, FSM, and controller configuration.
+- [Low-level SDK (C++ / CAN FD)](SDK_Development.md): An alternative development path covering the bundled `ddt_hardware` SDK and public examples.

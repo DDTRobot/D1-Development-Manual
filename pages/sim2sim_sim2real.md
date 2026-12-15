@@ -1,7 +1,11 @@
 # sim2sim/sim2real
 
 
-D1 机器人控制系统基于 ROS 2 Humble 构建，支持强化学习控制、硬件控制、以及多种仿真环境，提供完整的 sim2sim 与 sim2real 工作流。本章节介绍系统功能、运行环境、构建方式以及仿真与硬件运行方法。本章节基于[此仓库](https://github.com/DDTRobot/ddt_ros2_control)。
+D1 机器人控制系统基于 ROS 2 Humble 构建，支持强化学习控制、硬件控制、以及多种仿真环境，提供完整的 sim2sim 与 sim2real 工作流。本章节介绍系统功能、运行环境、构建方式以及仿真与硬件运行方法。本章节基于公开仓库[DDTRobot/ddt_ros2_control](https://github.com/DDTRobot/ddt_ros2_control)。
+
+```{note}
+本页依赖版本与目录路径对应公开仓库 `DDTRobot/ddt_ros2_control`（下方 `onnxruntime-linux-x64-1.10.0` 仅适用于 x86_64 仿真主机；在 D1 机载 ARM64 平台编译时需换用 `aarch64` 版本，或参考现行预装 `d1-ros2` 运行时环境与[策略与参数调优](Control_Tuning.md)）。
+```
 
 ## 概述
 D1 控制框架主要包含以下模块：
@@ -71,11 +75,10 @@ ros2 launch rl_controller sim_gazebo.launch.py robot:=d1h
 ```
 ### Mujoco
 
-- 若仿真 D1，需要：
-- 复制 D1H 的 mesh 到 D1 模型中
-- 在 d1_description 中启用 mesh 构建
+若仿真 D1，需要：
+- 将 `d1h_description` 中的 `meshes` 复制到 `d1_description` 中
+- 在 `d1_description/CMakeLists.txt` 中取消 `meshes` 安装注释并重新编译模型描述包
 
-重新编译模型描述包
 运行仿真：
 ```bash
 ros2 launch rl_controller sim_mujoco.launch.py robot:=d1
@@ -90,7 +93,7 @@ colcon build --symlink-install --packages-up-to rl_controller hardware_bridge
 ```
 ### 停止默认的系统服务
 ```bash
-sudo systemctl stop d1_bringup.service
+sudo systemctl stop d1_command.service d1_bringup.service d1_system.service
 ```
 ### 启动硬件控制器
 ```bash
@@ -108,29 +111,31 @@ ros2 launch teleop_command teleop_command.launch.py
 ## 控制器配置
 
 控制器配置文件：
-```bash
+```text
 controller/rl_controller/config/<robot>/controllers.yaml
 ```
 示例 ONNX 模型：
-- D1：```bash flat.onnx ```, ```bash stairs.onnx```
-- TITA：```bash stand.onnx```
+- D1：`flat.onnx`、`stairs.onnx`
+- TITA：`stand.onnx`
 
 修改控制策略时，需要同步更新：
-- controllers.yaml
+- `controllers.yaml`
 - 模型路径
 
 ## 状态机结构
 
 强化学习控制器的有限状态机实现位于：
-```bash
+```text
 rl_controller/fsm/
 ```
 包含状态定义、状态切换逻辑与动作生成。
 
 ## 常见问题
 
-- Webots未找到： 的安装路径要在环境变量中，例如：
-```bash export WEBOTS_HOME=/usr/lib/webots```
-- Mujoco 未找到：确认```bash mujoco```已安装并设置```bash MUJOCO_DIR```
-- 控制器未加载：检查```bash controller_manager```日志与```bash controllers.yaml```配置。
-- 模型描述加载失败：确认```bash robot:=<name>```与对应```bash *_description```包存在且可用
+- Webots 未找到：确保安装路径已写入环境变量，例如：
+  ```bash
+  export WEBOTS_HOME=/usr/lib/webots
+  ```
+- Mujoco 未找到：确认 `mujoco` 已安装并正确设置 `MUJOCO_DIR`。
+- 控制器未加载：检查 `controller_manager` 日志与 `controllers.yaml` 配置。
+- 模型描述加载失败：确认 `robot:=<name>` 与对应的 `*_description` 包存在且已编译加载。

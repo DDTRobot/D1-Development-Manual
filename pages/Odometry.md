@@ -1,10 +1,10 @@
 # 里程计使用说明
 
-D1 实机的里程计话题为 `/odom`。里程计提供机器人估计的位姿和速度，可用于查看短程运动、记录轨迹或为导航提供局部运动参考。本章只读取数据，不发送运动指令。
+D1 实机的轮足里程计由 `wheeled_legged_odometry` 控制器插件发布，主话题为 `/odom`（全局话题名，不带 `$ROBOT_NS` 前缀；同时附带发布 `/wheeled_odometry/contact_points` 接触点位姿）。里程计提供机器人估计的位姿和速度，可用于查看短程运动、记录轨迹或为导航提供局部运动参考。本章只读取数据，不发送运动指令。
 
 ## 查看里程计话题
 
-按[快速开始](Quick_Start.md)登录机器人并加载 ROS 2 环境。
+按[快速开始](Quick_Start.md)登录机器人并执行 `source /opt/d1_ros2/env.sh` 加载 ROS 2 环境。
 
 ```bash
 ros2 topic info /odom --verbose
@@ -12,23 +12,23 @@ ros2 topic echo /odom --once
 ros2 topic hz /odom
 ```
 
-先用 `info --verbose` 查看消息类型、发布节点和 QoS。下文按标准里程计消息 `nav_msgs/msg/Odometry` 说明；坐标系名称和接收频率以设备实际输出为准。
+先用 `info --verbose` 查看消息类型、发布节点和 QoS。下文按标准里程计消息 `nav_msgs/msg/Odometry` 说明；发布端默认使用 `RELIABLE / VOLATILE` QoS，坐标系名称和接收频率以设备实际输出为准。
 
 `echo --once` 收到一条消息后退出；`hz` 显示当前订阅端测得的接收频率，按 **Ctrl+C** 停止。
 
-**频率：约 400 Hz。** 该数值由 `ros2 topic hz /odom` 在机器人本机测得，表示 `/odom` 整条话题的接收频率，不是单个发布端的发布频率。
+**频率：约 400 Hz**（与当前 `controller_manager` 400 Hz 控制周期同步发布）。
 
 ## 解读位姿和速度
 
 | 字段 | 如何解读 |
 | --- | --- |
 | `header.stamp` | 消息时间戳，用于与其他传感器数据对齐。 |
-| `header.frame_id` | 位姿使用的参考坐标系，常见为 `odom`。 |
-| `child_frame_id` | 速度使用的坐标系，常见为 `base_link`。 |
+| `header.frame_id` | 位姿使用的参考坐标系，固定为 `odom`。 |
+| `child_frame_id` | 速度使用的基座坐标系，默认带机器人命名空间前缀（例如 `/$ROBOT_NS/base_link`；无命名空间时为 `/base_link`）。 |
 | `pose.pose.position` | 机器人在参考坐标系中的位置，单位为米。 |
 | `pose.pose.orientation` | 机器人在参考坐标系中的朝向，以四元数 `(x, y, z, w)` 表示；`z` 不是偏航角。 |
-| `twist.twist.linear` / `twist.twist.angular` | 在 `child_frame_id` 中表达的线速度（m/s）和角速度（rad/s）。 |
-| `pose.covariance` / `twist.covariance` | 位姿和速度估计的协方差。用于融合时，应确认发布端如何填写这些值。 |
+| `twist.twist.linear` / `twist.twist.angular` | 在 `child_frame_id`（机体坐标系）中表达的线速度（m/s）和角速度（rad/s）。 |
+| `pose.covariance` / `twist.covariance` | 当前实现未填充协方差（全零）。用于定位融合时，请勿将全零协方差直接当作高置信度观测。 |
 
 例如，只查看位置：
 
@@ -38,10 +38,11 @@ ros2 topic echo /odom --field pose.pose.position
 
 ## 检查坐标系和 TF
 
-话题名 `/odom` 和坐标系 `odom` 是两回事。收到了里程计消息，不代表系统也发布了对应的 TF 变换。将下例中的 `odom` 和 `base_link` 分别替换为实际消息的 `header.frame_id` 和 `child_frame_id`：
+`wheeled_legged_odometry` 在发布 `/odom` 的同时也会通过 TF 广播 `odom → child_frame_id` 变换。实机通常带有 `$ROBOT_NS` 命名空间前缀，请先核对实际 `child_frame_id`，再查询 TF（注意：`/odom` 消息中的 `child_frame_id` 带有前导 `/`，但 ROS 2 Humble `tf2` 查询时**不能带前导 `/`**，需去掉前导 `/` 写成 `$ROBOT_NS/base_link`，无命名空间时为 `base_link`）：
 
 ```bash
-ros2 run tf2_ros tf2_echo odom base_link
+ros2 topic echo /odom --field child_frame_id --once
+ros2 run tf2_ros tf2_echo odom $ROBOT_NS/base_link
 ```
 
 在 RViz2 中查看局部轨迹时，可将 **Fixed Frame** 设为消息的 `header.frame_id`，添加 **Odometry** 显示，并将 **Topic** 设为 `/odom`。

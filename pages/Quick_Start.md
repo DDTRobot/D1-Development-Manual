@@ -14,7 +14,7 @@
 
 ## 开始前
 
-- **机器人环境：** 推荐在Ubuntu 22.04 系统，ros2 humble 版本 下进行开发调试。
+- **机器人环境：** 推荐在 Ubuntu 22.04 系统、ROS 2 Humble 版本下进行开发调试。
 - **连接方式：** 开发电脑通过 USB Type-C 连接机器人，随后使用 SSH。
 - **安全要求：** 先阅读产品使用说明，确认急停方式。首次验证只读取状态。
 
@@ -51,14 +51,15 @@ ssh robot@192.168.42.1
 在**机器人终端**中执行：
 
 ```bash
-source /opt/ros/humble/setup.bash
-source /opt/d1_ros2/setup.bash
-source /opt/d1_ros2/namespace.sh
-export ROS_LOCALHOST_ONLY=1
-export ROS_DOMAIN_ID=42
+source /opt/d1_ros2/env.sh
 ```
 
-这里沿用原手册的本机通信配置，**不适用于开发电脑直接跨网络发现 ROS 2 节点的场景**。
+`/opt/d1_ros2/env.sh` 会统一加载 ROS 2 Humble、`/opt/d1_ros2` 工作空间与 `/opt/d1_ros2/namespace.sh`，并设置默认的 `ROS_DOMAIN_ID=42` 与 `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`（默认绑定 `lo` 回环网卡，**仅用于机器人本机通信**）。
+
+```{tip}
+- 如需让开发电脑通过网线跨主机发现机器人 ROS 2 节点，请参阅[D1 ROS 2 网络与服务配置](D1_ROS2_Network_Config.md)。
+- 若设备为不含 `env.sh` 的较旧系统镜像，可手动执行 `source /opt/ros/humble/setup.bash`、`source /opt/d1_ros2/setup.bash`、`source /opt/d1_ros2/namespace.sh` 并设置 `ROS_DOMAIN_ID=42` 与 `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`。
+```
 
 检查机器人的命名空间：
 
@@ -81,7 +82,7 @@ ros2 topic list
 在列表中查找 `/<你的命名空间>/joint_states`，然后读取关节反馈：
 
 ```bash
-ros2 topic echo /$ROBOT_NS/joint_states
+ros2 topic echo /$ROBOT_NS/joint_states --qos-reliability best_effort
 ```
 
 当终端持续返回关节状态消息，说明这条状态读取路径已连通。按 **Ctrl+C** 结束读取，不会下发运动命令。
@@ -108,12 +109,12 @@ ros2 service call /$ROBOT_NS/command/get_controller_status std_srvs/srv/Trigger
 ## 没有看到预期结果？
 
 
-| 现象              | 先检查什么                                         |
-| ----------------- | -------------------------------------------------- |
-| SSH 无法连接      | Type-C 端口、网卡驱动与 USB 网络是否正常           |
-| `ros2` 命令不存在 | 是否在机器人 SSH 会话内，是否加载 ROS 2 环境       |
-| 命名空间为空      | 交付系统是否提供`namespace.sh`，该文件是否正确加载 |
-| 没有话题或消息    | 当前环境变量、设备服务状态与交付镜像版本           |
+| 现象              | 先检查什么                                                                 |
+| ----------------- | -------------------------------------------------------------------------- |
+| SSH 无法连接      | Type-C 端口、网卡驱动与 USB 网络是否正常                                   |
+| `ros2` 命令不存在 | 是否在机器人 SSH 会话内，是否已执行 `source /opt/d1_ros2/env.sh`           |
+| 命名空间为空      | 检查 `/opt/d1_ros2/env.sh` 与 `/opt/d1_ros2/namespace.sh` 是否存在并已加载 |
+| 没有话题或消息    | 核对 `ROS_DOMAIN_ID`、`RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`，执行 `ros2 daemon stop && ros2 daemon start`，并检查 `d1_system` / `d1_bringup` / `d1_command` 服务状态 |
 
 更多连接配置见[环境与网络](Environment.md)，硬件问题见[常见问题](FAQ.md)。
 
@@ -121,7 +122,8 @@ ros2 service call /$ROBOT_NS/command/get_controller_status std_srvs/srv/Trigger
 
 ## 下一步
 
-- [ROS 2 接口参考](ROS2_Reference.md)：控制器查询、状态切换、速度与关节控制示例。
+- [ROS 2 接口参考](ROS2_Reference.md)：控制器查询、状态切换与 SDK 控制示例。
+- [D1 ROS 2 网络与服务配置](D1_ROS2_Network_Config.md)：跨主机 DDS 发现与 systemd 服务排查。
 - [仿真与实机部署](sim2sim_sim2real.md)：先了解仿真路径，再开展实机开发。
-- [策略与参数调优](Control_Tuning.md)：策略替换、LQR 参数和控制器配置。
-- [底层 SDK（C++ / CAN FD）](SDK_Development.md)：另一条开发入口，按交付 SDK 版本查阅。
+- [策略与参数调优](Control_Tuning.md)：策略替换、FSM 与控制器配置。
+- [底层 SDK（C++ / CAN FD）](SDK_Development.md)：另一条开发入口，支持 `ddt_hardware` 与公开示例查阅。

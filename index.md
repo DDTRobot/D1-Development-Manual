@@ -44,6 +44,7 @@ D1 ROS 2 网络与服务配置 <pages/D1_ROS2_Network_Config>
 Airbot 机械臂 <pages/Airbot_on_D1>
 Piper 机械臂 <pages/PIPER_on_D1>
 朗毅导航塔（S2 Lite） <pages/S2_lite_onD1>
+留形odin1空间记忆模组 <pages/Odin1_on_D1>
 Wi-Fi 热点应用 <pages/TITA-wifi_app>
 ```
 

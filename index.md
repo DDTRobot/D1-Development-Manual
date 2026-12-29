@@ -44,6 +44,7 @@ Hardware pairing <pages/how-to-pair>
 Airbot robotic arm <pages/Airbot_on_D1>
 Piper robotic arm <pages/PIPER_on_D1>
 Langyi navigation tower (S2 Lite) <pages/S2_lite_onD1>
+Manifold Tech Odin1 spatial memory module <pages/Odin1_on_D1>
 Wi-Fi hotspot <pages/TITA-wifi_app>
 ```
 

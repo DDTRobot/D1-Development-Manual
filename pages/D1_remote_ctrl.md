@@ -142,7 +142,7 @@ Both `/$ROBOT_NS/system_status_broadcaster/diagnostic` and remote-controller upl
 | Code Range / Format | Description |
 | --- | --- |
 | `0x8000 + battery_id` | Battery feedback timeout (translated to `0x8001` on RC telemetry for the rear unit). Diagnostics also emit `0x8100 + battery_id` (below 10% critical low) and `0x8200 + battery_id` (`[10%, 20%)` warning low), which are not forwarded as RC fault codes |
-| `0x10000 + (error << 8) + motor_id` | Motor hardware fault: `error` is the motor fault code below, and `motor_id` is the 0-based motor index (e.g. `0x16203` = motor 3 stall `0x62`, `0x10303` = motor 3 overvoltage `0x03`). Generic offline code is `0x10000` for front unit and translated to `0x10008` for rear unit (older firmware/RC may display 4-digit codes such as `0x1623`, `0x1000`, `0x1008`, `0x1010`, `0x1033`) |
+| `0x10000 + (error << 8) + motor_id` | Motor hardware fault: `error` is the motor fault code below, and `motor_id` is the 0-based motor index. For the fourth motor (`motor_id = 3`), `0x16203` indicates a stall (`0x62`) and `0x10303` indicates overvoltage (`0x03`). Generic offline code is `0x10000` for front unit and translated to `0x10008` for rear unit (older firmware/RC may display 4-digit codes such as `0x1623`, `0x1000`, `0x1008`, `0x1010`, `0x1033`) |
 | `0x20000 + motor_id` | Feedback timeout on the specified motor (e.g. `0x20000` = motor 0 timeout) |
 | `0x21F00 + motor_id` | Motor overheat on the specified motor (temperature exceeds `motor.overheat_threshold`, default `115 °C`) |
 | `0x30000 + dock.group` | Docking mechanism feedback timeout (older firmware may display `0x385` for dock CAN faults; inspect the harness and connector) |

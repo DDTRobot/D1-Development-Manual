@@ -60,6 +60,85 @@ can-app -Version
 请注意！为保证升级正常，请先确定机器人运行正常（双轮足 8 个 / 四轮足 16 个电机均通讯正常），并将机器调为趴下状态。
 ```
 
+## 各模块版本查询指令汇总
+
+以下命令均在机器人内置电脑的 SSH 会话中执行。PMS、BMS、拼接件与电机的查询脚本随对应 OTA 升级包提供，目录名以实际解压出的升级包为准。
+
+### 软件包版本
+
+**d1-ros2 软件包**
+
+```bash
+dpkg -l d1-ros2
+```
+
+**crsf-app 遥控器配对软件**
+
+```bash
+sudo dpkg -l crsf-app
+```
+
+### MCU / 运控固件
+
+```bash
+# 先停止占用 CAN 的 ROS 2 服务
+sudo systemctl stop d1_command.service d1_bringup.service d1_system.service
+can-app -Version
+# 查询完成后按需恢复服务
+sudo systemctl start d1_command.service d1_bringup.service d1_system.service
+```
+
+### PMS
+
+```bash
+cd pms_upgrade_1201/get_pms_version/get_pms_version
+bash get_pms_version.sh
+```
+
+### BMS
+
+```bash
+cd pms_upgrade_0923/get_pms_version/get_pms_version
+bash get_bms_version.sh
+```
+
+### 拼接件 can-adapter / Box
+
+```bash
+cd adapter_upgrade_rc3.1/adapter_upgrade/get_adapter_version/
+bash get_adapter_version.sh
+```
+
+- Box 需在四轮足趴下供电后，使用同一 adapter-ota 工具查询。
+
+### 关节电机 P10 / 轮毂电机 M15
+
+```bash
+sudo systemctl stop d1_bringup.service
+cd motor_upgrade-main/motor_upgrade_demo/
+chmod 777 update-motor.sh
+sudo ./update-motor.sh
+```
+
+在显示 Y/N 选择处选 **N** 不升级，返回日志中读取 P10 与轮毂 M15 的版本号；演示脚本见 [motor_upgrade_demo](https://github.com/wyz1475579882/motor_upgrade/tree/main/motor_upgrade_demo)。
+
+```{warning}
+
+查询版本过程中会变更 MCU 固件，查询结束后需补升最新 MCU 固件：`otafifth_demo -f <zephyr 固件包>`，等待出现 `MCU install success`。
+```
+
+### 遥控器本体、发射机与接收机
+
+在遥控器设置菜单中进入「固件查询」，可查看遥控器本体、发射机、接收机与 ROS 的版本号。
+
+### 接收机 ELRS 固件
+
+```bash
+sudo systemctl stop d1_system.service
+crsf-app -version
+sudo systemctl start d1_system.service
+```
+
 ## 三、系统恢复出厂设置
 
 **注意事项**

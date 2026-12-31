@@ -99,6 +99,25 @@ ros2 service call /$ROBOT_NS/command/get_controller_status std_srvs/srv/Trigger
 
 原手册中的返回值用 `biped` 表示双轮足、`quadruped` 表示四轮足。请以设备实际返回为准。
 
+(query-version)=
+
+## 查看版本
+
+在当前 SSH 会话中可快速核对软件包与固件版本：
+
+| 模块 | 查看方式 |
+| --- | --- |
+| d1-ros2 软件包 | `dpkg -l d1-ros2` |
+| MCU / 运控固件 | 先停止占用 CAN 的 `d1_command`、`d1_bringup`、`d1_system` 服务，再执行 `can-app -Version`；停止服务的前置要求见 [D1 各模块OTA](OTA_model.md) |
+| 遥控器本体、发射机与接收机 | 在遥控器设置菜单中进入「固件查询」查看 |
+
+```{tip}
+
+以上命令只读取版本信息，不会下发运动指令。查询 MCU 版本前停止了三个服务的，查询完成后按需执行 `sudo systemctl start d1_command.service d1_bringup.service d1_system.service` 恢复。
+
+其余模块（PMS、BMS、拼接件 can-adapter / Box、关节电机 P10 / 轮毂电机 M15、接收机 ELRS）的版本查询指令，见 [D1 各模块OTA](OTA_model.md) 的「各模块版本查询指令汇总」。
+```
+
 ```{tip}
 
 你已经完成连接、环境加载与只读状态查询。接下来按任务选择接口文档，不必先阅读全部控制参数。

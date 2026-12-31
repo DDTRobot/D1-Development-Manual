@@ -96,6 +96,24 @@ ros2 service call /$ROBOT_NS/command/get_controller_status std_srvs/srv/Trigger
 
 In the original manual, `biped` indicates the biped-wheeled configuration and `quadruped` indicates the quadruped configuration. Refer to the actual response from your device.
 
+(query-version)=
+
+## Check versions
+
+Use your current SSH session for the package and MCU checks. Check the remote controller directly on the device.
+
+| Component | How to check |
+| --- | --- |
+| `d1-ros2` package | Run `dpkg -l d1-ros2`. |
+| MCU (motion control firmware) | Stop `d1_command`, `d1_bringup`, and `d1_system` to free the CAN bus, then run `can-app -Version`. See the [MCU version check](mcu-version) for the service commands. |
+| Remote controller, transmitter, and receiver | Open **Firmware Query** in the remote controller’s settings menu. |
+
+```{tip}
+The version queries above read version information without sending motion commands. If you stopped the three services for the MCU check, restart them as needed with `sudo systemctl start d1_command.service d1_bringup.service d1_system.service`.
+
+For the PMS, BMS, docking adapter, Box, P10 and M15 motors, and receiver ELRS firmware, see the [component version reference](component-versions).
+```
+
 ```{tip}
 You have completed connection, environment setup, and read-only status checks. Next, choose the interface documentation for your task; there is no need to read every control parameter first.
 ```

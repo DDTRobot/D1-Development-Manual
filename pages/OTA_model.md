@@ -64,6 +64,89 @@ can-app -Version
 Please note: To ensure successful upgrading, confirm that the robot is functioning normally (all 8 motors in biped mode / all 16 motors in quadruped mode communicate properly), and place the robot in the prone posture.
 ```
 
+(component-versions)=
+
+## Component version reference
+
+Run these commands over SSH on the robot’s onboard computer. The PMS, BMS, docking adapter, and motor scripts come with their respective OTA packages. Start each example in the directory containing the extracted package and adjust the path to match your package.
+
+### Software packages
+
+**D1 ROS 2 package**
+
+```bash
+dpkg -l d1-ros2
+```
+
+**Remote controller pairing software**
+
+```bash
+sudo dpkg -l crsf-app
+```
+
+(mcu-version)=
+
+### MCU (motion control firmware)
+
+```bash
+# Stop the ROS 2 services that use the CAN bus.
+sudo systemctl stop d1_command.service d1_bringup.service d1_system.service
+can-app -Version
+# Restart the services as needed after the check.
+sudo systemctl start d1_command.service d1_bringup.service d1_system.service
+```
+
+### PMS
+
+```bash
+cd pms_upgrade_1201/get_pms_version/get_pms_version
+bash get_pms_version.sh
+```
+
+### BMS
+
+```bash
+cd pms_upgrade_0923/get_pms_version/get_pms_version
+bash get_bms_version.sh
+```
+
+### Docking adapter (can-adapter) and Box
+
+```bash
+cd adapter_upgrade_rc3.1/adapter_upgrade/get_adapter_version/
+bash get_adapter_version.sh
+```
+
+For the Box, put the robot in quadruped mode and lower it to the prone position. Once the Box has power, use the same `adapter-ota` tool to check its version.
+
+### P10 joint motors and M15 wheel hub motors
+
+```{warning}
+Checking motor versions changes the MCU firmware even if you skip the motor upgrade. Have the latest Zephyr firmware package ready before you start.
+```
+
+```bash
+sudo systemctl stop d1_bringup.service
+cd motor_upgrade-main/motor_upgrade_demo/
+chmod u+x update-motor.sh
+sudo ./update-motor.sh
+```
+
+At the **Y/N** prompt, choose **N** to skip the motor upgrade. Read the P10 and M15 versions in the log output. See [motor_upgrade_demo](https://github.com/wyz1475579882/motor_upgrade/tree/main/motor_upgrade_demo) for the script.
+
+After the check, **reinstall the latest MCU firmware**. Set `BIN_PATH` to the path of the latest Zephyr firmware package, run `otafifth_demo -f "$BIN_PATH"`, and wait for `MCU install success`.
+
+### Remote controller, transmitter, and receiver
+
+Open **Firmware Query** in the remote controller’s settings menu to view the versions of the controller, transmitter, receiver, and ROS.
+
+### Receiver ELRS firmware
+
+```bash
+sudo systemctl stop d1_system.service
+crsf-app -version
+sudo systemctl start d1_system.service
+```
 
 ## 3. System Restore to Factory Settings
 
